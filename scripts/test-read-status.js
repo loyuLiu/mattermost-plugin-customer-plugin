@@ -56,7 +56,9 @@ const {ReadStatusEngine} = require(path.join(OUT, 'read_status.js'));
 const dom = new JSDOM(`<!doctype html><html><body>
 <div id="virtualizedPostListContent">
   <div id="post_peer_read" class="post other--root"></div>
-  <div id="post_peer_unread" class="post same--root"></div>
+  <div id="post_peer_unread" class="post same--root" style="width:180px;position:sticky">
+    <div class="post__content"><div class="post__img"></div><div><div class="post__body">连续消息里的长文本 <a href="/links/example">消息正文中的链接</a></div></div></div>
+  </div>
   <div id="post_gm_unread" class="post other--root"></div>
   <div id="post_own_read" class="post other--root"></div>
   <div id="post_own_unread" class="post same--root"></div>
@@ -81,6 +83,10 @@ global.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window)
 global.cancelAnimationFrame = dom.window.cancelAnimationFrame.bind(dom.window);
 
 const document = dom.window.document;
+const CONTENT = '<div class="post__content"><div class="post__img"></div><div class="post__body">消息</div></div>';
+for (const row of document.querySelectorAll('.post:empty')) {
+    row.innerHTML = CONTENT;
+}
 
 const ME = 'me';
 const PEER = 'peer';
@@ -193,12 +199,19 @@ function state(id) {
 
     const style = document.getElementById('customers-plugin-read-status-style');
     ok(!!style, '注入了样式表');
-    ok(!!style && style.textContent.indexOf('position:absolute') >= 0, '徽标绝对定位');
-    ok(!!style && style.textContent.indexOf('top:4px;right:8px') >= 0, '定位在右上角');
+    const markedRow = row('post_peer_unread');
+    const content = markedRow.querySelector('.post__content');
+    const cell = unread.parentElement;
+    const cellStyle = window.getComputedStyle(cell);
+    ok(content.children.length === 3 && content.lastElementChild === cell, '头像、正文和徽标在同一个消息布局中并列');
+    ok(cellStyle.display === 'table-cell' && cellStyle.verticalAlign === 'top', '徽标使用顶端对齐的独立列');
+    ok(parseInt(cellStyle.width, 10) >= parseInt(window.getComputedStyle(unread).inlineSize, 10) + 8, '徽标列为正文保留至少 8px 间距');
+    ok(!badge('post_chan_read'), '频道消息不加徽标列');
+    ok(content.querySelector('a').getAttribute('href') === '/links/example', '正文链接保留在原位');
     ok(!!style && style.textContent.indexOf('pointer-events:none') >= 0, '徽标不拦截鼠标事件');
     ok(!!style && style.textContent.indexOf('--away-indicator') >= 0, '未讀用 away 主题色（黄）');
     ok(!!style && style.textContent.indexOf('--online-indicator') >= 0, '已讀用 online 主题色（绿）');
-    ok(row('post_peer_unread').style.position === 'relative', '消息行被设为定位上下文');
+    ok(row('post_peer_unread').style.position === 'sticky', '标记不会覆盖原有定位方式');
     ok(unread.getAttribute('aria-hidden') === 'true', '对读屏软件隐藏');
 
     console.log('\n[8] 幂等：重复 sync 不会重复插入');
@@ -213,10 +226,14 @@ function state(id) {
     document.getElementById('virtualizedPostListContent').appendChild(fresh);
     POSTS.own_new = {createAt: Date.UTC(2026, 8, 22, 15, 0), channelId: 'dm1', userId: ME};
     await sleep(400);
-    ok(state('post_own_new') === 'unread', '新插入的私信行自动打标（无需手动 sync）');
+    ok(!badge('post_own_new'), '正文尚未挂载时不添加浮层');
+    fresh.innerHTML = CONTENT;
+    await sleep(400);
+    ok(state('post_own_new') === 'unread', '正文重新挂载后自动打标（无需手动 sync）');
 
     console.log('\n[10] 停止后彻底清理');
     engine.stop();
+    ok(document.querySelectorAll('.customers-plugin-read-cell').length === 0, '停用后移除徽标列');
     ok(document.querySelectorAll(BADGE).length === 0, '所有徽标已移除');
     ok(!document.getElementById('customers-plugin-read-status-style'), '样式表已移除');
     ok(engine.sync() === 0 && document.querySelectorAll(BADGE).length === 0, '停止后 sync 不再打标');

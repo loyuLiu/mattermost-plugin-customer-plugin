@@ -41,6 +41,8 @@ type publicConfig struct {
 	// default: the banner sits on top of the page for everybody, so it is a
 	// debugging instrument, not a permanent feature.
 	CrashBanner bool `json:"crashBanner"`
+
+	ProfilePopoverWidth int `json:"profilePopoverWidth"`
 }
 
 // productNavConfig drives the button injected into the global header. The entries
@@ -160,6 +162,8 @@ func (p *Plugin) initRouter() *mux.Router {
 	// so restricting this one to PUT would break saving for no reason.
 	apiRouter.HandleFunc("/navigation", p.handleGetNavigation).Methods(http.MethodGet)
 	apiRouter.HandleFunc("/navigation", p.handleSaveNavigation).Methods(http.MethodPut, http.MethodPost)
+	apiRouter.HandleFunc("/profile/fields", p.handleProfileSchema).Methods(http.MethodGet, http.MethodPost)
+	apiRouter.HandleFunc("/profile/values", p.handleProfileValues).Methods(http.MethodGet, http.MethodPost)
 
 	return router
 }
@@ -222,7 +226,8 @@ func (p *Plugin) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 			IconURL:     config.ProductNavIconURL,
 			LinksPerRow: config.ProductNavLinksPerRow,
 		},
-		CrashBanner: config.CrashBannerEnabled,
+		CrashBanner:         config.CrashBannerEnabled,
+		ProfilePopoverWidth: config.ProfilePopoverWidth,
 	}
 
 	if err := json.NewEncoder(w).Encode(response); err != nil {

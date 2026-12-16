@@ -16,6 +16,7 @@ import HistoryGateController from './components/history_gate_controller';
 import ProductNavIcon from './components/product_nav_icon';
 import ProductNavPanel from './components/product_nav_panel';
 import ProductNavSidebar from './components/product_nav_sidebar';
+import {ProfileFieldsAdmin, ProfileFieldsCard, ProfileFieldsController} from './components/profile_fields';
 import ReadStatusController from './components/read_status_controller';
 import TimeFormatController from './components/time_format_controller';
 import UserTimeZoneSetting from './components/user_timezone_setting';
@@ -176,6 +177,10 @@ export default class Plugin {
         // Fourth feature: bulk delete, from the admin console and from a conversation.
         registry.registerRootComponent(withBoundary(BulkDeleteBar));
         registry.registerAdminConsoleCustomSetting('BulkDeletePanel', withBoundary(BulkDeletePanel), {showTitle: true});
+
+        registry.registerRootComponent(withBoundary(ProfileFieldsController));
+        registry.registerAdminConsoleCustomSetting('ProfileFieldsPanel', withBoundary(ProfileFieldsAdmin), {showTitle: true});
+        registry.registerPopoverUserAttributesComponent?.(ProfileFieldsCard);
 
         // Fifth feature: a directory of internal systems, opened from a button in the
         // channel header and shown in Mattermost's own right-hand sidebar.

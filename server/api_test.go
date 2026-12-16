@@ -81,6 +81,27 @@ func TestHandleGetConfig(t *testing.T) {
 	}
 }
 
+func TestProfilePopoverWidthConfiguration(t *testing.T) {
+	for _, tc := range []struct{ input, want int }{
+		{0, 360}, {239, 360}, {240, 240}, {440, 440}, {600, 600}, {601, 360},
+	} {
+		cfg := &configuration{ProfilePopoverWidth: tc.input}
+		cfg.sanitize()
+		p := newTestPlugin(cfg)
+		w := httptest.NewRecorder()
+		p.handleGetConfig(w, httptest.NewRequest(http.MethodGet, "/api/v1/config", nil))
+		var got struct {
+			Width int `json:"profilePopoverWidth"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if w.Code != http.StatusOK || got.Width != tc.want {
+			t.Errorf("width %d: got status %d, width %d, want %d", tc.input, w.Code, got.Width, tc.want)
+		}
+	}
+}
+
 func TestGroupedTimeConfiguration(t *testing.T) {
 	cfg := configuration{GroupedTimePosition: "  LEFT "}
 	cfg.sanitize()

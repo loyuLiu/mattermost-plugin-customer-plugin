@@ -3,6 +3,9 @@
 
 const STYLE_ID = 'customers-plugin-read-status-style';
 const BADGE_CLASS = 'customers-plugin-read-badge';
+const CELL_CLASS = 'customers-plugin-read-cell';
+const POST_CONTENT_SELECTOR = ':scope > .post__content';
+const CELL_SELECTOR = `:scope > .${CELL_CLASS}`;
 const DOT_CLASS = 'customers-plugin-read-dot';
 
 /**
@@ -33,14 +36,15 @@ const LABEL_UNREAD = '未讀';
 const LABEL_READ = '已讀';
 
 /**
- * The badge sits in the top-right corner of the post row. Colours follow the webapp
- * theme: `--away-indicator` (amber) for unread, `--online-indicator` (green) for read.
+ * Mattermost lays out .post__content as a fixed-layout table. Add a peer cell
+ * so the layout engine assigns separate horizontal space to the message and badge.
  */
 const BADGE_CSS =
+    `.post__content > .${CELL_CLASS}{display:table-cell;box-sizing:border-box;width:54px;vertical-align:top;text-align:end;pointer-events:none;font-size:0;line-height:0;}` +
     `.${BADGE_CLASS}{` +
-    'position:absolute;top:4px;right:8px;display:inline-flex;align-items:center;gap:4px;' +
-    'padding:1px 6px;border-radius:9px;font-size:11px;line-height:16px;white-space:nowrap;' +
-    'pointer-events:none;z-index:2;' +
+    'display:inline-flex;align-items:center;justify-content:center;gap:4px;' +
+    'box-sizing:border-box;inline-size:46px;padding:1px 4px;border-radius:9px;' +
+    'font-size:11px;line-height:16px;white-space:nowrap;' +
     'color:var(--center-channel-color,#3f4350);' +
     'background:var(--center-channel-bg,#ffffff);' +
     'box-shadow:0 0 0 1px rgba(var(--center-channel-color-rgb,63,67,80),0.16);' +
@@ -96,7 +100,7 @@ export type ReadStatusProvider = {
 };
 
 /**
- * Marks direct and group messages with their read state in the top-right corner:
+ * Marks direct and group messages with their read state at the end of the post row:
  * an amber dot plus "未讀" for messages that have not been read yet, a green dot plus
  * "已讀" for the ones that have.
  *
@@ -109,10 +113,8 @@ export type ReadStatusProvider = {
  * A message counts as unread when it was created after the relevant read position.
  * Channels are never marked.
  *
- * The badge is appended to the post row itself rather than to its header: React owns
- * the header and rebuilds it on hover, while the row element survives re-renders, so
- * the marker does not flicker. The row is made a positioning context so the badge can
- * be absolutely placed in its top-right corner.
+ * The badge occupies a cell next to the message, including in grouped posts
+ * without a visible header.
  *
  * Every pass is idempotent — the badge is only rebuilt when its state actually changes
  * — so the MutationObserver cannot feed back on itself.
@@ -184,8 +186,11 @@ export class ReadStatusEngine {
                 return;
             }
 
-            this.applyBadge(row, state);
-            marked++;
+            const content = row.querySelector(POST_CONTENT_SELECTOR);
+            if (content) {
+                this.applyBadge(content, state);
+                marked++;
+            }
         });
 
         return marked;
@@ -227,19 +232,11 @@ export class ReadStatusEngine {
         return type === DM_CHANNEL || type === GM_CHANNEL;
     }
 
-    private applyBadge(row: HTMLElement, state: Exclude<ReadState, null>): void {
-        const existing = row.querySelector<HTMLElement>(`.${BADGE_CLASS}`);
+    private applyBadge(content: Element, state: Exclude<ReadState, null>): void {
+        const cell = content.querySelector(CELL_SELECTOR) ?? document.createElement('div');
+        const existing = cell.querySelector<HTMLElement>(`.${BADGE_CLASS}`);
         if (existing && existing.dataset.readState === state) {
             return;
-        }
-
-        existing?.remove();
-
-        // The badge is absolutely positioned, so the row has to establish a containing
-        // block. Inline style survives React re-renders better than a class, which
-        // React overwrites together with the rest of `className`.
-        if (row.style.position !== 'relative') {
-            row.style.position = 'relative';
         }
 
         const badge = document.createElement('span');
@@ -252,15 +249,19 @@ export class ReadStatusEngine {
         badge.appendChild(dot);
         badge.appendChild(document.createTextNode(state === 'unread' ? LABEL_UNREAD : LABEL_READ));
 
-        row.appendChild(badge);
+        cell.replaceChildren(badge);
+        if (!cell.parentElement) {
+            cell.className = CELL_CLASS;
+            content.appendChild(cell);
+        }
     }
 
     private removeBadge(row: HTMLElement): void {
-        row.querySelector(`.${BADGE_CLASS}`)?.remove();
+        row.querySelector(`${POST_CONTENT_SELECTOR} > .${CELL_CLASS}`)?.remove();
     }
 
     private clearBadges(): void {
-        document.querySelectorAll(`.${BADGE_CLASS}`).forEach((badge) => badge.remove());
+        document.querySelectorAll(`.${CELL_CLASS}`).forEach((cell) => cell.remove());
     }
 
     private schedule(): void {

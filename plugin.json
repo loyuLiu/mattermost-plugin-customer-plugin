@@ -1,12 +1,12 @@
 {
   "id": "com.example.customers-plugin",
   "name": "Customers Plugin",
-  "description": "客户化定制插件：自定义聊天窗口时间显示格式、新成员历史消息隔离、私信已读/未读标记、批量删除消息，以及在全局头部右上角提供可配置的产品导航。",
+  "description": "客户化定制插件：自定义聊天窗口时间显示格式、新成员历史消息隔离、私信已读/未读标记、批量删除消息、产品导航和自定义个人资料属性。",
   "homepage_url": "https://github.com/example/mattermost-plugin-customers",
   "support_url": "https://github.com/example/mattermost-plugin-customers/issues",
   "release_notes_url": "",
   "icon_path": "assets/icon.svg",
-  "version": "0.6.44",
+  "version": "0.6.49",
   "min_server_version": "10.0.0",
   "server": {
     "executables": {
@@ -110,7 +110,7 @@
         "key": "ReadStatusEnabled",
         "display_name": "显示私信已讀/未讀标记",
         "type": "bool",
-        "help_text": "开启后，私信（含群私信）中的每条消息会在右上角显示状态：未讀为黄色小圆圈 +「未讀」，已讀为绿色小圆圈 +「已讀」。公开与私有频道不显示标记。判定依据是看消息的人：别人发给你的消息，看「你」有没有读过；你发出去的消息，看「对方」有没有读过（群私信要所有人都读过才算已讀）。",
+        "help_text": "开启后，私信（含群私信）中的每条消息会在同一行的右上角显示状态：未讀为黄色小圆圈 +「未讀」，已讀为绿色小圆圈 +「已讀」。公开与私有频道不显示标记。判定依据是看消息的人：别人发给你的消息，看「你」有没有读过；你发出去的消息，看「对方」有没有读过（群私信要所有人都读过才算已讀）。",
         "default": true
       },
       {
@@ -160,6 +160,19 @@
         "display_name": "产品导航",
         "type": "custom",
         "help_text": "添加分类，并在每个分类下添加网站链接与 logo 图标。保存后所有用户刷新页面即可在右上角看到。"
+      },
+      {
+        "key": "ProfileFieldsPanel",
+        "display_name": "个人资料自定义属性",
+        "type": "custom",
+        "help_text": "定义部门、工号等资料字段。用户可在账号设置中填写，管理员可控制字段是否显示在资料卡上。"
+      },
+      {
+        "key": "ProfilePopoverWidth",
+        "display_name": "用户资料卡宽度（px）",
+        "type": "number",
+        "help_text": "设置点击头像或用户名打开的资料卡宽度。可填 240 至 600，默认 360。窄屏自动缩小。保存后刷新页面生效。",
+        "default": 360
       },
       {
         "key": "HistoryLockEnabled",

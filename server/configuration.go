@@ -142,6 +142,9 @@ type configuration struct {
 	// so a typo is visible instead of silently producing an odd-looking panel.
 	ProductNavLinksPerRow int
 
+	// ProfilePopoverWidth is the preferred desktop width in CSS pixels.
+	ProfilePopoverWidth int
+
 	// ---------------------------------------------------------------------
 	// Diagnostics
 	// ---------------------------------------------------------------------
@@ -216,6 +219,9 @@ func (c *configuration) sanitize() {
 
 	c.sanitizeHistory()
 	c.sanitizeGroupedTime()
+	if c.ProfilePopoverWidth < 240 || c.ProfilePopoverWidth > 600 {
+		c.ProfilePopoverWidth = 360
+	}
 	c.sanitizeBulkDelete()
 	c.sanitizeProductNav()
 }

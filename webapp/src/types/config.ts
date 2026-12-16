@@ -102,6 +102,7 @@ export type ServerConfig = {
      * old server simply means "no entries" rather than a broken button.
      */
     productNav?: ProductNavSettings;
+    profilePopoverWidth?: number;
 };
 
 /** One additional entry of a product that lives on several addresses. */

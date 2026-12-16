@@ -133,7 +133,7 @@ export function resolveBulkDelete(serverConfig: ServerConfig | null): BulkDelete
  * plugin server that never sends `productNav`: the engine hides the button by itself
  * while there is no entry to show, so the default costs nothing.
  */
-export function resolveProductNav(serverConfig: ServerConfig | null): ProductNavSettings {
+export function resolveProductNav(serverConfig: ServerConfig | null): Required<ProductNavSettings> {
     const productNav = serverConfig?.productNav;
     if (!productNav) {
         return {enabled: true, iconUrl: '', linksPerRow: DEFAULT_PRODUCT_NAV_LINKS_PER_ROW};

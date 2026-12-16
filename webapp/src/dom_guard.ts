@@ -84,7 +84,7 @@ export function installDomGuard(): void {
         }
     };
 
-    proto.insertBefore = function insertBefore(node: Node, ref: Node | null): Node {
+    proto.insertBefore = function insertBefore(this: Node, node: Node, ref: Node | null): Node {
         try {
             return originalInsertBefore!.call(this, node, ref);
         } catch (error) {
